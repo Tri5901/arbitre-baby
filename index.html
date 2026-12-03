@@ -239,7 +239,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   // Version du site : dernier chiffre +1 à chaque livraison
-  var VERSION = 'V1.0.6';
+  var VERSION = 'V1.0.7';
   var KEY = 'arbitre-baby-v2';
   // Dans l'appli Android, le pont ArbitreApp existe : on affiche l'aide des boutons de volume.
   var inApp = !!window.ArbitreApp;
@@ -343,7 +343,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
           '<b class="ptitre" id="sancTitre">Sanction</b>'+
           '<button data-s="a"><span>Avertissement</span><i class="cs ca"></i></button>'+
           '<button data-s="j"><span>Carton jaune · pénalty</span><i class="cs cj"></i></button>'+
-          '<button data-s="r"><span>Carton rouge · forfait</span><i class="cs cr"></i></button>'+
+          '<button data-s="r"><span id="sancRouge">Carton rouge · manche perdue</span><i class="cs cr"></i></button>'+
           '<button data-s="t"><span>Temps mort forcé</span></button>'+
           '<button class="cferme" id="sancFermer">Fermer</button>'+
         '</div>'+
@@ -738,6 +738,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
   function ouvrirSanction(t){
     sancEquipe = t;
     $('#sancTitre').textContent = 'Sanction · ' + nm(t);
+    // 1er rouge = la manche est perdue ; 2e rouge = le match est perdu
+    $('#sancRouge').textContent = compte(t, 'r') ? '2e carton rouge · match perdu' : 'Carton rouge · manche perdue';
     sancPanel.hidden = false;
   }
   function fermerSanction(){ sancPanel.hidden = true; }
@@ -783,8 +785,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
         }
       } else if (s === 'r') {
         S.sanc[t].push('r');
-        if (compte(t, 'r') >= 2) { addLog('2e carton rouge ' + nm(t) + ' → forfait de match'); forfaitMatch(t); }
-        else { addLog('Carton rouge ' + nm(t) + ' → forfait de manche'); forfaitManche(t); }
+        if (compte(t, 'r') >= 2) { addLog('2e carton rouge ' + nm(t) + ' → match perdu'); setMsg('2e carton rouge : ' + nm(t) + ' perd le match.'); forfaitMatch(t); }
+        else { addLog('Carton rouge ' + nm(t) + ' → manche perdue'); setMsg('Carton rouge : ' + nm(t) + ' perd la manche. Au 2e rouge, le match est perdu.'); forfaitManche(t); }
       } else if (s === 't') {
         var max = S.tm || 2, duree = S.tmDuree || 30;
         if (S.to[t] >= max) {
