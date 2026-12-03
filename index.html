@@ -239,7 +239,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   // Version du site : dernier chiffre +1 à chaque livraison
-  var VERSION = 'V1.0.8';
+  var VERSION = 'V1.0.9';
   var KEY = 'arbitre-baby-v2';
   // Dans l'appli Android, le pont ArbitreApp existe : on affiche l'aide des boutons de volume.
   var inApp = !!window.ArbitreApp;
@@ -334,7 +334,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
           '<hr>'+
           '<button role="menuitem" id="regle12"><span>Possession</span><b id="regle12v">12 s</b></button>'+
           '<button role="menuitem" id="coralBtn"><span>Match Coral (tournoi + table)</span></button>'+
-          '<a role="menuitem" class="menulien" href="reglement-itsf-3.0-fr.pdf" target="_blank" rel="noopener"><span>Règlement ITSF 3.0</span><b>PDF</b></a>'+
+          '<a role="menuitem" class="menulien" id="lienRegles" href="https://rules.tablesoccer.org/fr/" target="_blank" rel="noopener"><span>Règlement ITSF 3.0</span><b>ITSF</b></a>'+
           '<a role="menuitem" class="menulien" href="https://rules.tablesoccer.org/fr/changes/" target="_blank" rel="noopener"><span>Ce qui change en 3.0</span><b>ITSF</b></a>'+
           '<button role="menuitem" id="share"><span>Partager le résumé du match</span></button>'+
           '<button role="menuitem" id="clear"><span>Effacer l\'historique</span></button>'+
@@ -1030,6 +1030,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
       $('#msg').innerHTML = 'Nouvelle version ' + v.site + ' disponible. <a href="#" data-maj>Mettre à jour</a>'; effacerMsgDans(60000);
     }
   }).catch(function(){});
+  // Règlement : site officiel de l'ITSF ; sans réseau, la copie PDF gardée hors-ligne (reglement-itsf-3.0-fr.pdf)
+  $('#lienRegles').addEventListener('click', function(e){
+    if (navigator.onLine === false) { e.preventDefault(); window.open('reglement-itsf-3.0-fr.pdf', '_blank'); }
+  });
   $('#msg').addEventListener('click', function(e){
     if (e.target.closest('[data-maj]')) { e.preventDefault(); location.reload(); }
   });
