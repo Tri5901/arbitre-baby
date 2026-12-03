@@ -231,7 +231,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   // Version du site : dernier chiffre +1 à chaque livraison
-  var VERSION = 'V1.0.3';
+  var VERSION = 'V1.0.4';
   var KEY = 'arbitre-baby-v2';
   // Dans l'appli Android, le pont ArbitreApp existe : on affiche l'aide des boutons de volume.
   var inApp = !!window.ArbitreApp;
@@ -248,6 +248,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     }
   } catch(e) {}
   if (!S.manches) S.manches = [];
+  // Règles ITSF 3.0 : possession 12 s sur toutes les barres. Passage une seule fois à 12 s pour les anciens réglages ;
+  // ensuite le choix reste libre (10 s / 15 s pour un tournoi encore en règles 2.0).
+  if (S.rv !== 3) { S.p12 = true; S.rv = 3; save(); }
   // Match Coral : S.relais (paliers, élément en cours), S.compo (joueurs par élément), S.clubs, S.tables,
   // S.tm / S.tmDuree (temps morts du format) ; absents = match classique, 2 temps morts de 30 s
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
@@ -307,15 +310,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
         '<button data-t="15" id="goB" aria-label="Chrono 15 secondes"><span class="gval">15</span><small>s</small><em class="hint">Vol −</em></button>'+
       '</section>'+
       '<section class="extra">'+
-        '<button class="x3" data-t="3" aria-label="Chrono 3 secondes">3 s</button>'+
+        '<button class="x3" data-t="60" data-name="Évaluation de la table" aria-label="Chrono 60 secondes, évaluation de la table">60 s</button>'+
         '<button class="end90" id="end90">Fin de set · 90 s</button>'+
         '<button class="more" id="more" aria-expanded="false" aria-controls="menu">Autres</button>'+
         '<div class="menu" id="menu" role="menu" hidden>'+
+          '<button role="menuitem" data-t="90" data-name="Échauffement" data-log="Échauffement avant la 1re manche · 90 s"><span>Échauffement</span><b>90 s</b></button>'+
+          '<button role="menuitem" data-t="600" data-name="Interruption" data-log="Interruption · entraînement autorisé après 10 min"><span>Interruption</span><b>10 min</b></button>'+
           '<button role="menuitem" data-t="180" data-name="Appel joueur absent" data-log="Appel joueur absent · 2e appel dans 3 min"><span>Appel joueur absent</span><b>3 min</b></button>'+
           '<button role="menuitem" data-t="300" data-name="Retard" data-log="Retard · 5 min (une manche perdue toutes les 5 min)"><span>Retard</span><b>5 min</b></button>'+
           '<button role="menuitem" data-t="180" data-name="Entre éléments" data-log="Pause entre éléments · 180 s"><span>Entre éléments</span><b>180 s</b></button>'+
           '<hr>'+
-          '<button role="menuitem" id="regle12"><span>12 s partout (règle 2027)</span><b id="regle12v">non</b></button>'+
+          '<button role="menuitem" id="regle12"><span>Possession</span><b id="regle12v">12 s</b></button>'+
           '<button role="menuitem" id="coralBtn"><span>Match Coral (tournoi + table)</span></button>'+
           '<button role="menuitem" id="share"><span>Partager le résumé du match</span></button>'+
           '<button role="menuitem" id="clear"><span>Effacer l\'historique</span></button>'+
@@ -490,7 +495,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     tb.textContent = 'Table ' + tn + (multiTables() ? ' ⇄' : '');
     $('#vib').setAttribute('aria-pressed', S.vib);
     $('#vib').textContent = S.vib ? 'Vibreur : oui' : 'Vibreur : non';
-    // « 12 s partout » (possession 12 s sur toutes les barres à partir de janvier 2027) : un seul gros bouton 12 s.
+    // Possession 12 s sur toutes les barres (règles ITSF 3.0, par défaut) : un seul gros bouton 12 s.
+    // Sinon 10 s / 15 s (règles 2.0).
     // Le 2e bouton reste dans la page (caché) : l'appli Android clique sur [data-t="10"] / [data-t="15"] pour volume + / −.
     var a12 = $('#goA'), b12 = $('#goB');
     a12.dataset.sec = b12.dataset.sec = S.p12 ? '12' : '';
@@ -498,7 +504,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     a12.querySelector('.hint').textContent = S.p12 ? 'Vol + / −' : 'Vol +';
     a12.setAttribute('aria-label', 'Chrono ' + (S.p12 ? 12 : 10) + ' secondes');
     $('.go').classList.toggle('solo', !!S.p12);
-    $('#regle12v').textContent = S.p12 ? 'oui' : 'non';
+    $('#regle12v').textContent = S.p12 ? '12 s' : '10 / 15 s';
     $('#snd').setAttribute('aria-pressed', S.snd);
     $('#snd').textContent = S.snd ? 'Son : oui' : 'Son : non';
   }
@@ -721,7 +727,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
   $('#bo').addEventListener('click', function(){ snap(); S.bo = S.bo === 5 ? 3 : 5; render(); save(); });
   $('#regle12').addEventListener('click', function(){
     S.p12 = !S.p12; render(); save();
-    setMsg(S.p12 ? 'Possession 12 s partout : volume + et volume − lancent 12 s.' : 'Possession 10 s / 15 s.');
+    setMsg(S.p12 ? 'Possession 12 s (règles ITSF 3.0) : volume + et volume − lancent 12 s.' : 'Possession 10 s / 15 s (anciennes règles 2.0).');
   });
 
   $('#undo').addEventListener('click', function(){
