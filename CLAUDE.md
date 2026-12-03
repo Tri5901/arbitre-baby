@@ -146,3 +146,8 @@ Notes :
 3. Nombre maximum de temps morts configurable (la maquette d'origine en affichait 2 par équipe).
 4. Manche attribuée automatiquement à 5 points, ou score cible configurable.
 5. Export du résumé de match (historique) en texte à partager.
+
+## Sanctions et règlement (V1.0.5, 03/12/2026)
+
+- Bouton « Sanction » par équipe (remplace « Avert. ») → panneau : Avertissement, Carton jaune · pénalty, Carton rouge · forfait, Temps mort forcé (règles ITSF 3.0 art. 15, 27, 28). `S.sanc` = liste par équipe ('a', 'j', 'r') pour tout le match, affichée sous le bouton (contour blanc / jaune / rouge, 6 dernières) ; `S.pen` = pénaltys de la manche. 3e pénalty dans une manche = forfait de manche ; 1er rouge = forfait de manche (`forfaitManche`), 2e rouge = forfait de match (`forfaitMatch`). Temps mort forcé sans temps mort restant = faute de conduite (message). En relais, le forfait n'est pas appliqué automatiquement (message). Les avertissements ne sont plus remis à zéro à chaque manche (comptés sur le match en 3.0).
+- Menu Autres › « Règlement ITSF 3.0 · PDF » : copie du PDF français (`reglement-itsf-3.0-fr.pdf`, depuis `Downloads\ITSF-Standard-Matchplay-Rules-3.0.fr.pdf`, aucune adresse publique officielle trouvée le 03/12/2026), gardée hors-ligne par le service worker (CACHE v3). Dans l'APK, la WebView ne sait pas afficher un PDF : le lien passe par le DownloadListener et s'ouvre dans le lecteur du téléphone.

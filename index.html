@@ -101,9 +101,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 .seg.un{grid-template-columns:1fr}
 .seg.un button:nth-child(2){display:none}
 .warn-b{height:36px;background:transparent;border:1.5px solid var(--tc);color:var(--tc);font-weight:700;font-size:14px;border-radius:11px;padding:0 4px}
-.dots{display:flex;justify-content:center;gap:10px;align-items:center;height:16px}
-.dots i{width:13px;height:18px;border-radius:3px;background:var(--surface-3)}
-.dots i.on{background:var(--accent);box-shadow:0 0 8px rgba(255,210,63,.45)}
+/* Sanctions reçues : avertissement = contour blanc, carton jaune, carton rouge */
+.cartes{display:flex;justify-content:center;gap:5px;align-items:center;height:18px;overflow:hidden}
+.cs{display:inline-block;flex:0 0 auto;width:12px;height:17px;border-radius:2px}
+.ca{border:1.5px solid #c9ced5}
+.cj{background:#ffd23f;box-shadow:0 0 6px rgba(255,210,63,.45)}
+.cr{background:#ff4d4d;box-shadow:0 0 6px rgba(255,77,77,.45)}
 .logwrap{position:relative;min-height:0}
 .log{position:absolute;inset:0;margin:0;padding:4px 0;list-style:none;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px}
 .log li{padding:7px 10px;font-size:12.5px;line-height:1.25;border-bottom:1px solid var(--line);color:#c9ced5;overflow-wrap:anywhere}
@@ -179,6 +182,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,210,63,.12)}}
 @media (prefers-reduced-motion:reduce){#newSet.ready{animation:none}}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+/* Le menu Autres défile s'il dépasse la hauteur de l'écran (petits téléphones) */
+#menu{max-height:calc(100dvh - 110px);overflow-y:auto}
+/* Lien du menu (règlement) : même allure qu'un bouton du menu */
+.menu .menulien{display:flex;justify-content:space-between;align-items:center;gap:10px;height:48px;padding:0 12px;border-radius:11px;color:var(--fg);text-decoration:none;font-size:15px;font-weight:600}
+.menu .menulien b{font:700 13px/1 var(--font);color:var(--accent);letter-spacing:.06em}
 .menu .ver{display:block;padding:8px 12px 4px;font-size:12px;color:var(--muted);text-decoration:none}
 /* Panneau « Match Coral » : même boîte que le menu */
 .panel{gap:8px;padding:12px}
@@ -231,7 +239,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   // Version du site : dernier chiffre +1 à chaque livraison
-  var VERSION = 'V1.0.4';
+  var VERSION = 'V1.0.5';
   var KEY = 'arbitre-baby-v2';
   // Dans l'appli Android, le pont ArbitreApp existe : on affiche l'aide des boutons de volume.
   var inApp = !!window.ArbitreApp;
@@ -251,6 +259,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
   // Règles ITSF 3.0 : possession 12 s sur toutes les barres. Passage une seule fois à 12 s pour les anciens réglages ;
   // ensuite le choix reste libre (10 s / 15 s pour un tournoi encore en règles 2.0).
   if (S.rv !== 3) { S.p12 = true; S.rv = 3; save(); }
+  // Sanctions du match (règles 3.0, art. 27) : liste par équipe, dans l'ordre : 'a' avertissement, 'j' carton jaune, 'r' carton rouge.
+  // S.pen = pénaltys de la manche en cours (3 dans une manche = forfait de manche, art. 28).
+  if (!S.sanc) { S.sanc = [[], []]; for (var q0 = 0; q0 < 2; q0++) for (var q1 = 0; q1 < (S.warn[q0] || 0); q1++) S.sanc[q0].push('a'); }
+  if (!S.pen) S.pen = [0, 0];
   // Match Coral : S.relais (paliers, élément en cours), S.compo (joueurs par élément), S.clubs, S.tables,
   // S.tm / S.tmDuree (temps morts du format) ; absents = match classique, 2 temps morts de 30 s
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
@@ -269,8 +281,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
       '<input class="nm" id="nm'+i+'" maxlength="24" aria-label="Nom de l\'équipe '+(i+1)+'">'+
       '<div class="lab">Temps morts</div>'+
       '<div class="seg" role="group">'+segs+'</div>'+
-      '<button class="warn-b" data-warn="'+i+'">Avert. '+(i+1)+'</button>'+
-      '<div class="dots" id="dots'+i+'"><i></i><i></i><i></i></div>'+
+      '<button class="warn-b" data-sanc="'+i+'" aria-label="Sanction équipe '+(i+1)+'">Sanction</button>'+
+      '<div class="cartes" id="cartes'+i+'" aria-live="polite"></div>'+
     '</div>';
   }
   function tileHTML(i){
@@ -322,9 +334,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
           '<hr>'+
           '<button role="menuitem" id="regle12"><span>Possession</span><b id="regle12v">12 s</b></button>'+
           '<button role="menuitem" id="coralBtn"><span>Match Coral (tournoi + table)</span></button>'+
+          '<a role="menuitem" class="menulien" href="reglement-itsf-3.0-fr.pdf" target="_blank" rel="noopener"><span>Règlement ITSF 3.0</span><b>PDF</b></a>'+
           '<button role="menuitem" id="share"><span>Partager le résumé du match</span></button>'+
           '<button role="menuitem" id="clear"><span>Effacer l\'historique</span></button>'+
           '<a class="ver" href="app.html">Version ' + VERSION + ' · appli Android</a>'+
+        '</div>'+
+        '<div class="menu panel" id="sancPanel" role="dialog" aria-label="Sanction" hidden>'+
+          '<b class="ptitre" id="sancTitre">Sanction</b>'+
+          '<button data-s="a"><span>Avertissement</span><i class="cs ca"></i></button>'+
+          '<button data-s="j"><span>Carton jaune · pénalty</span><i class="cs cj"></i></button>'+
+          '<button data-s="r"><span>Carton rouge · forfait</span><i class="cs cr"></i></button>'+
+          '<button data-s="t"><span>Temps mort forcé</span></button>'+
+          '<button class="cferme" id="sancFermer">Fermer</button>'+
         '</div>'+
         '<div class="menu panel" id="coralPanel" role="dialog" aria-label="Match Coral" hidden>'+
           '<b class="ptitre">Match Coral</b>'+
@@ -476,8 +497,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
         segs[k].classList.toggle('on', S.to[i] >= k + 1);
         segs[k].setAttribute('aria-pressed', S.to[i] >= k + 1);
       }
-      var dots = $('#dots'+i).children;
-      for (var d = 0; d < 3; d++) dots[d].classList.toggle('on', d < S.warn[i]);
+      // Sanctions reçues dans le match : avertissements (contour), cartons jaunes et rouges (les 6 dernières)
+      $('#cartes'+i).innerHTML = S.sanc[i].slice(-6).map(function(c){ return '<i class="cs c' + c + '"></i>'; }).join('');
     }
     $('#undo').disabled = !pile.length;
     // Manche gagnée : « Nouveau set » devient « Manche NOM » et s'allume (toujours avec confirmation)
@@ -705,13 +726,78 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
         addLog('Temps mort ' + nm(t) + ' (' + k + '/' + (S.tm || 2) + ') · ' + duree + ' s');
         startTimer(duree, 'Temps mort ' + nm(t)); lieChrono();
       }
-    } else if (d.warn !== undefined) {
-      var w = +d.warn;
-      snap();
-      S.warn[w] = (S.warn[w] + 1) % 4; render();
-      if (S.warn[w] > 0) addLog('Avertissement ' + nm(w) + ' (' + S.warn[w] + ')');
-      else save();
+    } else if (d.sanc !== undefined) {
+      ouvrirSanction(+d.sanc);
     }
+  });
+
+  /* ---------- Sanctions (règles ITSF 3.0, art. 27-28) ---------- */
+  // Avertissement ; carton jaune = pénalty ; 1er rouge = forfait de manche ; 2e rouge = forfait de match ;
+  // 3e pénalty dans une même manche = forfait de manche. Annuler défait une sanction comme toute action.
+  var sancPanel = $('#sancPanel'), sancEquipe = 0;
+  function ouvrirSanction(t){
+    sancEquipe = t;
+    $('#sancTitre').textContent = 'Sanction · ' + nm(t);
+    sancPanel.hidden = false;
+  }
+  function fermerSanction(){ sancPanel.hidden = true; }
+  $('#sancFermer').addEventListener('click', fermerSanction);
+  document.addEventListener('click', function(e){
+    if (!sancPanel.hidden && !sancPanel.contains(e.target) && !e.target.closest('[data-sanc]')) fermerSanction();
+  });
+  function compte(t, c){ return S.sanc[t].filter(function(x){ return x === c; }).length; }
+  // Forfait de manche : la manche va à l'adversaire, comme un « Nouveau set » forcé
+  function forfaitManche(t){
+    var o = 1 - t, need = besoin();
+    if (S.relais) { setMsg('Forfait de manche en relais : à appliquer selon le règlement du tournoi.'); return; }
+    T = null; // le chrono en cours (ex. après but) n'a plus de sens : pas de ligne « interrompu »
+    S.sets[o] += 1;
+    S.manches.push([S.pts[0], S.pts[1], 'forfait']);
+    addLog('Set ' + (S.sets[0] + S.sets[1]) + ' : ' + nm(o) + ' gagne par forfait');
+    S.pts = [0, 0]; S.to = [0, 0]; S.pen = [0, 0];
+    if (S.sets[o] >= need) addLog('MATCH : ' + nm(o) + ' gagne ' + S.sets[0] + ' - ' + S.sets[1]);
+    else { startTimer(90, 'Fin de set'); lieChrono(); }
+  }
+  function forfaitMatch(t){
+    var o = 1 - t;
+    S.sets[o] = besoin();
+    addLog('MATCH : ' + nm(o) + ' gagne par forfait');
+    T = null; renderTimer();
+  }
+  [].forEach.call(sancPanel.querySelectorAll('[data-s]'), function(b){
+    b.addEventListener('click', function(){
+      var t = sancEquipe, s = b.dataset.s, adv = nm(1 - t);
+      fermerSanction(); tic(); snap();
+      if (s === 'a') {
+        S.sanc[t].push('a'); S.warn[t] = compte(t, 'a');
+        addLog('Avertissement ' + nm(t) + ' (' + S.warn[t] + ')');
+      } else if (s === 'j') {
+        S.sanc[t].push('j'); S.pen[t] += 1;
+        if (S.pen[t] >= 3) {
+          addLog('Carton jaune ' + nm(t) + ' : 3e pénalty de la manche → forfait de manche');
+          setMsg('3e pénalty dans la manche : ' + nm(t) + ' perd la manche par forfait.');
+          forfaitManche(t);
+        } else {
+          addLog('Carton jaune ' + nm(t) + ' → pénalty pour ' + adv + ' (' + S.pen[t] + '/2 dans la manche)');
+          setMsg('Pénalty pour ' + adv + ' : balle à sa barre des 3, une seule tentative.');
+        }
+      } else if (s === 'r') {
+        S.sanc[t].push('r');
+        if (compte(t, 'r') >= 2) { addLog('2e carton rouge ' + nm(t) + ' → forfait de match'); forfaitMatch(t); }
+        else { addLog('Carton rouge ' + nm(t) + ' → forfait de manche'); forfaitManche(t); }
+      } else if (s === 't') {
+        var max = S.tm || 2, duree = S.tmDuree || 30;
+        if (S.to[t] >= max) {
+          addLog('Temps mort forcé ' + nm(t) + ' : plus de temps mort → faute de conduite');
+          setMsg(nm(t) + ' n\'a plus de temps mort : c\'est une faute de conduite (carton possible).');
+        } else {
+          S.to[t] += 1;
+          addLog('Temps mort forcé ' + nm(t) + ' (' + S.to[t] + '/' + max + ') · ' + duree + ' s');
+          startTimer(duree, 'Temps mort forcé ' + nm(t)); lieChrono();
+        }
+      }
+      render(); save();
+    });
   });
   $('#end90').addEventListener('click', function(){ startTimer(90, 'Fin de set'); });
 
@@ -762,7 +848,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     }
     if (S.clubs) l.push('Équipes : ' + S.clubs[0] + ' contre ' + S.clubs[1]);
     l.push(nm(0) + ' ' + S.sets[0] + ' - ' + S.sets[1] + ' ' + nm(1) + ' (Bo' + S.bo + ')');
-    S.manches.forEach(function(m, k){ l.push('Manche ' + (k + 1) + ' : ' + m[0] + ' - ' + m[1]); });
+    S.manches.forEach(function(m, k){ l.push('Manche ' + (k + 1) + ' : ' + m[0] + ' - ' + m[1] + (m[2] ? ' (forfait)' : '')); });
+    [0, 1].forEach(function(t){
+      var a = compte(t, 'a'), j = compte(t, 'j'), r = compte(t, 'r');
+      if (a || j || r) l.push('Sanctions ' + nm(t) + ' : ' + [a ? a + ' avert.' : '', j ? j + ' jaune' + (j > 1 ? 's' : '') : '', r ? r + ' rouge' + (r > 1 ? 's' : '') : ''].filter(Boolean).join(', '));
+    });
     if (S.pts[0] || S.pts[1]) l.push('Manche en cours : ' + S.pts[0] + ' - ' + S.pts[1]);
     var w = S.sets[0] >= need ? 0 : S.sets[1] >= need ? 1 : -1;
     if (w >= 0) l.push('Vainqueur : ' + nm(w));
@@ -812,13 +902,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     } else {
       addLog('Nouveau set (égalité ' + a + ' - ' + b + ', aucune manche attribuée)');
     }
-    S.pts = [0, 0]; S.to = [0, 0]; S.warn = [0, 0];
+    // Les avertissements et cartons comptent pour tout le match (règles 3.0) ; les pénaltys, par manche
+    S.pts = [0, 0]; S.to = [0, 0]; S.pen = [0, 0];
     render(); save();
     if (started) { startTimer(90, 'Fin de set'); lieChrono(); }
   });
   confirmable($('#resetAll'), 'Confirmer ?', function(){
     snap();
     S.pts = [0, 0]; S.sets = [0, 0]; S.to = [0, 0]; S.warn = [0, 0]; S.log = []; S.manches = [];
+    S.sanc = [[], []]; S.pen = [0, 0];
     // On garde le tournoi et la table pour le prochain match Coral, pas le match lui-même
     delete S.regle; delete S.relais; delete S.compo; delete S.clubs; delete S.tables; delete S.tm; delete S.tmDuree;
     if (S.coral) S.coral = { code: S.coral.code, table: S.coral.table };
@@ -894,6 +986,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
     // Nouveau match : tout repart à zéro (Annuler remet le match précédent, noms compris)
     snap(); pile[pile.length - 1].complet = true;
     S.pts = [0, 0]; S.sets = [0, 0]; S.to = [0, 0]; S.warn = [0, 0]; S.manches = [];
+    S.sanc = [[], []]; S.pen = [0, 0];
     S.gt = { ms: 0, run: false, t0: 0 }; lastGT = '';
     S.bo = m.bo; S.regle = m.regle;
     // Champs ajoutés par l'APK 4 (absents avec l'APK 3 : match classique, 2 temps morts de 30 s)

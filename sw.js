@@ -1,8 +1,9 @@
 // Changer CACHE à chaque livraison qui ajoute ou renomme un fichier de ASSETS
-var CACHE = 'arbitre-baby-v2';
+var CACHE = 'arbitre-baby-v3';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './fonts/barlow-500.woff2', './fonts/barlow-600.woff2', './fonts/barlow-700.woff2',
-  './fonts/barlow-condensed-600.woff2', './fonts/barlow-condensed-700.woff2', './fonts/barlow-condensed-800.woff2'];
+  './fonts/barlow-condensed-600.woff2', './fonts/barlow-condensed-700.woff2', './fonts/barlow-condensed-800.woff2',
+  './reglement-itsf-3.0-fr.pdf'];
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible dans une salle)
 var DELAI_RESEAU = 2500;
 
